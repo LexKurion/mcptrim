@@ -1,0 +1,35 @@
+name: "MCPTrim Token-Tax Audit"
+description: "Audit startup MCP token overhead and plaintext secrets across Claude Code, Cursor, Codex, Windsurf, VS Code, and Antigravity configs."
+branding:
+  icon: "sliders"
+  color: "green"
+
+inputs:
+  dir:
+    description: "Directory to scan for project MCP configs"
+    required: false
+    default: "."
+  budget:
+    description: "Optional maximum startup token budget"
+    required: false
+    default: ""
+  format:
+    description: "Output format: text or json"
+    required: false
+    default: "text"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run mcptrim audit
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_DIR: ${{ inputs.dir }}
+        INPUT_BUDGET: ${{ inputs.budget }}
+        INPUT_FORMAT: ${{ inputs.format }}
+      run: |
+        ARGS=(audit --dir "$INPUT_DIR")
+        if [ -n "$INPUT_BUDGET" ]; then ARGS+=(--budget "$INPUT_BUDGET"); fi
+        if [ "$INPUT_FORMAT" = "json" ]; then ARGS+=(--json); fi
+        node "$ACTION_PATH/bin/mcptrim.ts" "${ARGS[@]}"
