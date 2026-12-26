@@ -1,0 +1,58 @@
+{
+  "name": "@lexkurion/mcptrim",
+  "version": "0.1.0",
+  "description": "Audit MCP startup token bloat across Claude Code, Cursor, Codex, Windsurf, VS Code & Antigravity, catch plaintext secrets, and sync one clean config.",
+  "type": "module",
+  "license": "MIT",
+  "author": "LexKurion <contact@lexkurion.co>",
+  "homepage": "https://lexkurion.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LexKurion/mcptrim.git"
+  },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/lexkurion"
+  },
+  "bin": {
+    "mcptrim": "dist/bin/mcptrim.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/bin/mcptrim.js",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "start": "node bin/mcptrim.ts"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude-code",
+    "cursor",
+    "codex",
+    "tokens",
+    "cli",
+    "zero-dependency",
+    "typescript",
+    "lexkurion"
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
