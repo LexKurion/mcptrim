@@ -1,5 +1,6 @@
 name: "MCPTrim Token-Tax Audit"
 description: "Audit startup MCP token overhead and plaintext secrets across Claude Code, Cursor, Codex, Windsurf, VS Code, and Antigravity configs."
+author: "LexKurion"
 branding:
   icon: "sliders"
   color: "green"
@@ -21,6 +22,9 @@ inputs:
 runs:
   using: "composite"
   steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "24"
     - name: Run mcptrim audit
       shell: bash
       env:
