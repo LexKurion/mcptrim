@@ -17,6 +17,11 @@
 
 ---
 
+<p align="center">
+  <img src="./assets/demo.svg" width="820" alt="MCPTrim startup token-tax audit demo" />
+</p>
+
+> Browser companions (zero bytes uploaded): **[MCP Token Inspector](https://www.lexkurion.com/mcp-token-inspector.html)** · **[MCP Config Converter](https://www.lexkurion.com/mcp-config-converter.html)** · **[LLM Cost Calculator](https://www.lexkurion.com/llm-token-cost-calculator.html)** · VS Code: **[LexKurion AI Guard](https://marketplace.visualstudio.com/items?itemName=lexkurion.lexkurion-ai-guard)**
 
 ### Run instantly with `npx`
 

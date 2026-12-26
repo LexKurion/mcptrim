@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" role="img" aria-label="MCPTrim terminal demo">
+  <style>
+    .bg { fill: #0f172a; }
+    .bar { fill: #1e293b; }
+    .txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; fill: #e2e8f0; }
+    .muted { fill: #94a3b8; }
+    .green { fill: #34d399; }
+    .sky { fill: #38bdf8; }
+    .amber { fill: #fbbf24; }
+    .red { fill: #f87171; }
+    .fade1 { animation: f 6s infinite; opacity: 0; }
+    .fade2 { animation: f 6s 0.7s infinite; opacity: 0; }
+    .fade3 { animation: f 6s 1.4s infinite; opacity: 0; }
+    .fade4 { animation: f 6s 2.1s infinite; opacity: 0; }
+    @keyframes f { 0%, 10% { opacity: 0; } 20%, 88% { opacity: 1; } 100% { opacity: 0; } }
+    .grow { transform-origin: left center; animation: g 6s 1.2s infinite; }
+    @keyframes g { 0%, 12% { transform: scaleX(0); } 30%, 90% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+    .cursor { animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+  <rect class="bg" width="820" height="320" rx="14" stroke="#334155" stroke-width="1.5"/>
+  <rect class="bar" width="820" height="38" rx="14"/>
+  <rect class="bar" y="24" width="820" height="14"/>
+  <circle cx="22" cy="19" r="5.5" fill="#f87171"/>
+  <circle cx="40" cy="19" r="5.5" fill="#fbbf24"/>
+  <circle cx="58" cy="19" r="5.5" fill="#34d399"/>
+  <text x="410" y="24" text-anchor="middle" class="txt muted">mcptrim — startup MCP token-tax audit</text>
+
+  <text x="24" y="72" class="txt green">$</text>
+  <text x="40" y="72" class="txt">npx -y @lexkurion/mcptrim audit --budget 12000</text>
+  <rect x="434" y="59" width="8" height="16" class="sky cursor"/>
+
+  <g class="fade1">
+    <text x="24" y="106" class="txt muted">Scanned 4 client configs (Claude Code, Cursor, Codex, VS Code)</text>
+  </g>
+  <g class="fade2">
+    <text x="24" y="142" class="txt">github</text>
+    <rect x="170" y="130" width="320" height="14" rx="7" fill="#1e293b"/>
+    <rect x="170" y="130" width="310" height="14" rx="7" fill="#38bdf8" class="grow"/>
+    <text x="506" y="142" class="txt sky">~4,230 tok</text>
+    <text x="615" y="142" class="txt red">ALERT env secret</text>
+  </g>
+  <g class="fade3">
+    <text x="24" y="176" class="txt">playwright</text>
+    <rect x="170" y="164" width="320" height="14" rx="7" fill="#1e293b"/>
+    <rect x="170" y="164" width="242" height="14" rx="7" fill="#818cf8" class="grow"/>
+    <text x="506" y="176" class="txt">~3,240 tok</text>
+    <text x="615" y="176" class="txt green">clean</text>
+
+    <text x="24" y="210" class="txt">postgres</text>
+    <rect x="170" y="198" width="320" height="14" rx="7" fill="#1e293b"/>
+    <rect x="170" y="198" width="182" height="14" rx="7" fill="#0ea5e9" class="grow"/>
+    <text x="506" y="210" class="txt">~2,430 tok</text>
+    <text x="615" y="210" class="txt green">clean</text>
+  </g>
+  <g class="fade4">
+    <line x1="24" y1="240" x2="796" y2="240" stroke="#334155"/>
+    <text x="24" y="272" class="txt green">✔ Total startup overhead: ~9,900 / 12,000 tok (within budget)</text>
+    <text x="24" y="296" class="txt muted">Zero runtime deps · MIT · Browser companion: lexkurion.com/mcp-token-inspector.html</text>
+  </g>
+</svg>
