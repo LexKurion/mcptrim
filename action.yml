@@ -1,5 +1,5 @@
 name: "MCPTrim Token-Tax Audit"
-description: "Audit startup MCP token overhead and plaintext secrets across Claude Code, Cursor, Codex, Windsurf, VS Code, and Antigravity configs."
+description: "Audit startup MCP token overhead and plaintext secrets across Claude Code, Cursor, Codex, and Antigravity."
 author: "LexKurion"
 branding:
   icon: "sliders"

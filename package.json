@@ -1,6 +1,6 @@
 {
   "name": "@lexkurion/mcptrim",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Audit MCP startup token bloat across Claude Code, Cursor, Codex, Windsurf, VS Code & Antigravity, catch plaintext secrets, and sync one clean config.",
   "type": "module",
   "license": "MIT",
