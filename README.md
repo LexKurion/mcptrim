@@ -47,7 +47,7 @@ node dist/bin/mcptrim.js audit --budget 12000
 # Export structured JSON for CI or scripts
 node dist/bin/mcptrim.js audit --json
 
-# Create a canonical config & sync it cleanly across clients (with .bak backup)
+# Create a canonical config & sync it cleanly across clients (each run keeps a new timestamped .bak backup)
 node dist/bin/mcptrim.js init --out mcptrim.json
 node dist/bin/mcptrim.js sync mcptrim.json --to claude,cursor,antigravity --dry-run
 ```
@@ -63,7 +63,7 @@ node dist/bin/mcptrim.js sync mcptrim.json --to claude,cursor,antigravity --dry-
 
 ## Security
 
-Flags literal secrets in `env` and `args` fields while **never echoing secret values** in stdout or JSON output. Exits `1` on budget overrun or secret findings, `0` when clean.
+Flags literal secrets in `env` and `args` fields while **never echoing secret values** in stdout or JSON output. Exits `1` on budget overrun, secret findings, or a config that cannot be parsed, `0` when clean.
 
 ---
 

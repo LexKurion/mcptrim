@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, constants } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 export type ClientId = "claude" | "cursor" | "codex" | "windsurf" | "vscode" | "antigravity";
@@ -11,6 +11,8 @@ export interface McpServerConfig {
   env?: Record<string, string>;
   tools?: unknown[];
   disabled?: boolean;
+  /** Belongs to another project in ~/.claude.json: checked for secrets, not counted. */
+  otherProject?: boolean;
   raw: Record<string, unknown>;
 }
 
@@ -50,10 +52,11 @@ export interface AuditReport {
   servers: ServerAudit[];
   duplicates: Array<{ name: string; clients: ClientId[]; count: number }>;
   secretFindings: SecretFinding[];
+  parseErrors: Array<{ client: ClientId; path: string }>;
 }
 
 const SECRET_KEY_RE = /(TOKEN|KEY|SECRET|PASSWORD|PASSWD|CREDENTIALS?|AUTH)/i;
-const SECRET_VALUE_RE = /^(sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{16,}|gho_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{16,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{12,}|eyJ[A-Za-z0-9_-]{15,}\.)/;
+const SECRET_VALUE_RE = /(?<![A-Za-z0-9_./-])(sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{30,}|gho_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{16,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{12,}|eyJ[A-Za-z0-9_-]{15,}\.)/;
 const SAFE_REF_RE = /^(\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|env:[A-Za-z_][A-Za-z0-9_]*|secret:\/\/|<[^>]+>|YOUR_)/;
 
 export function candidatePaths(homeDir: string, cwd: string): Array<{ client: ClientId; path: string; format: "json" | "toml" }> {
@@ -100,6 +103,15 @@ export function parseTomlMcpServers(content: string): McpServerConfig[] {
     const rawVal = kv[2]!.trim();
     const server = servers.get(current)!;
 
+    if (!inEnv && (key === "env" || key === "http_headers") && rawVal.startsWith("{")) {
+      const table: Record<string, string> = {};
+      for (const [, name, value] of rawVal.matchAll(/([A-Za-z0-9_-]+|"[^"]*")\s*=\s*("[^"]*"|'[^']*')/g)) {
+        table[stripQuotes(name!)] = stripQuotes(value!);
+      }
+      if (key === "env") server.env = { ...server.env, ...table };
+      else server.raw.headers = table;
+      continue;
+    }
     if (inEnv) {
       server.env ??= {};
       server.env[key] = stripQuotes(rawVal);
@@ -132,14 +144,22 @@ function stripQuotes(val: string): string {
   return val;
 }
 
-export function parseJsonMcpServers(content: string): McpServerConfig[] {
+export function parseJsonMcpServers(content: string, cwd?: string): McpServerConfig[] {
   const parsed = JSON.parse(content) as Record<string, unknown>;
   const root =
     (isRecord(parsed.mcpServers) && parsed.mcpServers) ||
     (isRecord(parsed.servers) && parsed.servers) ||
     {};
+  const entries = Object.entries(root).map(([name, value]) => ({ name, value, otherProject: false }));
+  // Claude Code keeps local-scope servers under projects.<dir>.mcpServers.
+  for (const [dir, project] of Object.entries(isRecord(parsed.projects) ? parsed.projects : {})) {
+    if (!isRecord(project) || !isRecord(project.mcpServers)) continue;
+    for (const [name, value] of Object.entries(project.mcpServers)) {
+      entries.push({ name, value, otherProject: dir !== cwd });
+    }
+  }
   const out: McpServerConfig[] = [];
-  for (const [name, value] of Object.entries(root)) {
+  for (const { name, value, otherProject } of entries) {
     if (!isRecord(value)) continue;
     const env: Record<string, string> = {};
     if (isRecord(value.env)) {
@@ -153,6 +173,7 @@ export function parseJsonMcpServers(content: string): McpServerConfig[] {
       env: Object.keys(env).length ? env : undefined,
       tools: Array.isArray(value.tools) ? value.tools : undefined,
       disabled: value.disabled === true || value.enabled === false,
+      otherProject,
       raw: value,
     });
   }
@@ -169,7 +190,7 @@ export function discoverConfigs(homeDir: string, cwd = process.cwd()): Discovere
     if (!existsSync(cand.path)) continue;
     try {
       const content = readFileSync(cand.path, "utf8");
-      const servers = cand.format === "toml" ? parseTomlMcpServers(content) : parseJsonMcpServers(content);
+      const servers = cand.format === "toml" ? parseTomlMcpServers(content) : parseJsonMcpServers(content, resolve(cwd));
       found.push({ client: cand.client, path: cand.path, format: cand.format, servers });
     } catch (error) {
       found.push({
@@ -215,7 +236,7 @@ export function auditConfigs(configs: DiscoveredConfig[], options: { budgetToken
   for (const cfg of configs) {
     for (const srv of cfg.servers) {
       const est = estimateServerTokens(srv);
-      servers.push({
+      if (!srv.otherProject) servers.push({
         client: cfg.client,
         path: cfg.path,
         name: srv.name,
@@ -225,7 +246,7 @@ export function auditConfigs(configs: DiscoveredConfig[], options: { budgetToken
         disabled: Boolean(srv.disabled),
       });
 
-      if (!srv.disabled) {
+      if (!srv.disabled && !srv.otherProject) {
         if (!byName.has(srv.name)) byName.set(srv.name, new Set());
         byName.get(srv.name)!.add(cfg.client);
       }
@@ -244,6 +265,20 @@ export function auditConfigs(configs: DiscoveredConfig[], options: { budgetToken
                 : "Sensitive env var name holds a literal value (use ${ENV_VAR} reference)",
             });
           }
+        }
+      }
+      const headers = isRecord(srv.raw.headers) ? srv.raw.headers : {};
+      for (const [k, v] of Object.entries(headers)) {
+        const value = String(v).replace(/^(?:bearer|basic|token)\s+/i, "");
+        if (!value || SAFE_REF_RE.test(value) || value.includes("${")) continue;
+        if (SECRET_VALUE_RE.test(value) || (SECRET_KEY_RE.test(k) && value.length >= 12)) {
+          secretFindings.push({
+            client: cfg.client,
+            path: cfg.path,
+            server: srv.name,
+            field: `headers.${k}`,
+            reason: "HTTP header holds a literal credential (value redacted)",
+          });
         }
       }
       for (let i = 0; i < (srv.args ?? []).length; i++) {
@@ -279,6 +314,7 @@ export function auditConfigs(configs: DiscoveredConfig[], options: { budgetToken
     servers,
     duplicates,
     secretFindings,
+    parseErrors: configs.filter(c => c.parseError !== undefined).map(c => ({ client: c.client, path: c.path })),
   };
 }
 
@@ -309,6 +345,11 @@ export function renderBarChart(report: AuditReport, width = 22): string {
     for (const f of report.secretFindings) {
       lines.push(`  ! [${f.client}] ${f.server}.${f.field}: ${f.reason}`);
     }
+  }
+  if (report.parseErrors.length) {
+    lines.push("");
+    lines.push("Configs that could not be parsed (not audited):");
+    for (const e of report.parseErrors) lines.push(`  ! [${e.client}] ${e.path}`);
   }
   if (report.overBudget) {
     lines.push("");
@@ -341,8 +382,10 @@ export function syncCanonicalConfig(
     if (!options.dryRun) {
       mkdirSync(dirname(target.path), { recursive: true });
       if (options.backup !== false && existsSync(target.path)) {
-        backupPath = `${target.path}.bak`;
-        copyFileSync(target.path, backupPath);
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+        backupPath = `${target.path}.${stamp}.bak`;
+        for (let n = 1; existsSync(backupPath); n++) backupPath = `${target.path}.${stamp}-${n}.bak`;
+        copyFileSync(target.path, backupPath, constants.COPYFILE_EXCL);
       }
       const existing = existsSync(target.path) ? (JSON.parse(readFileSync(target.path, "utf8")) as Record<string, unknown>) : {};
       const key = target.client === "vscode" ? "servers" : "mcpServers";
