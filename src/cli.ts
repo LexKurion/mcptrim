@@ -3,6 +3,8 @@ import { join, resolve } from "node:path";
 import { writeFileSync } from "node:fs";
 import { auditConfigs, discoverConfigs, renderBarChart, syncCanonicalConfig, type ClientId } from "./index.ts";
 
+const BOOLEAN_FLAGS = new Set(["json", "help", "h", "dry-run", "no-backup"]);
+
 function parseArgs(args: string[]) {
   const positional: string[] = [];
   const flags = new Map<string, string | true>();
@@ -11,7 +13,7 @@ function parseArgs(args: string[]) {
     if (!a.startsWith("--")) { positional.push(a); continue; }
     const eq = a.indexOf("=");
     if (eq > 2) flags.set(a.slice(2, eq), a.slice(eq + 1));
-    else if (args[i + 1] && !args[i + 1]!.startsWith("--")) flags.set(a.slice(2), args[++i]!);
+    else if (!BOOLEAN_FLAGS.has(a.slice(2)) && args[i + 1] && !args[i + 1]!.startsWith("--")) flags.set(a.slice(2), args[++i]!);
     else flags.set(a.slice(2), true);
   }
   return { positional, flags };
@@ -82,5 +84,5 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
   const report = auditConfigs(configs, { budgetTokens });
   if (flags.has("json")) process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   else process.stdout.write(renderBarChart(report));
-  if (report.overBudget || report.secretFindings.length > 0) process.exitCode = 1;
+  if (report.overBudget || report.secretFindings.length > 0 || report.parseErrors.length > 0) process.exitCode = 1;
 }
